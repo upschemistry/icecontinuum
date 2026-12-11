@@ -18,13 +18,31 @@ color = 'k'
 markersize = 10
 
 #@njit
-def getsigmaI(x,xmax,center_reduction,sigmaIcorner,method='sinusoid'):
-    sigmapfac = 1-center_reduction/100
-    xmid = max(x)/2
+# def getsigmaI_old(x,xmax,center_reduction,sigmaIcorner,method='parabolic'):
+#     print('from getsigmaI ... using method = ',method)
+#     sigmapfac = 1-center_reduction/100
+#     xmid = max(x)/2
+#     if method == 'sinusoid':
+#         fsig = (np.cos(x/xmax*np.pi*2)+1)/2*(1-sigmapfac)+sigmapfac
+#     elif method == 'parabolic':
+#         fsig = (x-xmid)**2/xmid**2*(1-sigmapfac)+sigmapfac
+#     else:
+#         print('bad method')
+#     return fsig*sigmaIcorner
+
+def getsigmaI(x,center_reduction,sigmaIcorner,method='parabolic'):
+    print('from getsigmaI ... using method = ',method)
+    print('from getsigmaI ... center_reduction = ',center_reduction)
+    print('from getsigmaI ... 1-center_reduction = ',1-center_reduction)
+    print('from getsigmaI ... sigmaIcorner = ',sigmaIcorner)
+    center_reduction_fraction = center_reduction.to('dimensionless')
+    # sigmapfac = 1-center_reduction/100
+    L = x[0]
     if method == 'sinusoid':
-        fsig = (np.cos(x/xmax*np.pi*2)+1)/2*(1-sigmapfac)+sigmapfac
+        # fsig = (np.cos(x/xmax*np.pi*2)+1)/2*(1-sigmapfac)+sigmapfac
+        fsig = center_reduction_fraction*(-(np.cos(x/L*np.pi)-1)/2) +(1-center_reduction_fraction)
     elif method == 'parabolic':
-        fsig = (x-xmid)**2/xmid**2*(1-sigmapfac)+sigmapfac
+        fsig = center_reduction_fraction*(x/L)**2 +(1-center_reduction_fraction)
     else:
         print('bad method')
     return fsig*sigmaIcorner
@@ -86,9 +104,11 @@ def f1d_solve_ivp(t, y, scalar_params, sigmaI, j2_list):
     dy = np.empty(np.shape(NQLL0))
     for i in range(1,len(NQLL0)-1):
         dy[i] = DoverdeltaX2*(NQLL0[i-1]-2*NQLL0[i]+NQLL0[i+1])
-    dy[0]  = DoverdeltaX2*(NQLL0[-1] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
-    dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[0])
-
+    # dy[0]  = DoverdeltaX2*(NQLL0[-1] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
+    # dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[0])
+    dy[0]  = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
+    dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[1])
+   
     # Diffusion term based on FT
     # Dcoefficient1 = 4*DoverdeltaX2/l**2*np.pi**2; #print('Dcoefficient1', Dcoefficient1)
     # bj_list = rfft(NQLL0)
@@ -287,6 +307,8 @@ def report_0d_growth_results(\
         plt.ylabel(r'$N_{QLL} $',fontsize=fontsize)
         plt.grid('on')
         plt.legend()
+        plt.ticklabel_format(axis="y", useOffset=False)
+
     
     return g_ice_QLC
 
@@ -307,18 +329,21 @@ def report_1d_growth_results_with_sigma(\
         ax1.grid(True)
         ax1.set_ylabel('$\sigma_I (\%)$',fontsize=fontsize)
         ax1.set_xticklabels([])
+        ax1.ticklabel_format(axis="y", useOffset=False)
     
         ax2.plot(x_QLC.magnitude, Nicekeep_1D[itime,:], 'k', label='ice', lw=linewidth)
         ax2.plot(x_QLC.magnitude, Ntotkeep_1D[itime,:], 'b', label='total', lw=linewidth)
         ax2.set_ylabel('Thickness',fontsize=fontsize)
         ax2.set_xlabel('$x (\mu m)$',fontsize=fontsize)
         ax2.grid(True)
+        ax2.ticklabel_format(axis="y", useOffset=False)
 
         Nrange = np.max(Ntotkeep_1D[:,:],axis=1)-np.min(Ntotkeep_1D[:,:],axis=1)
         ax3.plot(tkeep_1Darr.magnitude, Nrange)
         ax3.grid(True)
         ax3.set_xlabel('$t (ms)$',fontsize=fontsize)
         ax3.set_ylabel('$N_{steps}$',fontsize=fontsize)
+        ax3.ticklabel_format(axis="y", useOffset=False)
         
         plt.tight_layout()
         plt.show()
@@ -397,12 +422,12 @@ def report_1d_growth_results(\
     
     return g_ice_QLC
 
-def getsigmaI(x,center_reduction,sigmaIcorner):
-    """ Assume x is already centered """
-    sigmapfac = 1-center_reduction/100
-#     xmid = max(x)/2
-    fsig = x**2*(1-sigmapfac)+sigmapfac
-    return fsig*sigmaIcorner
+# def getsigmaI(x,center_reduction,sigmaIcorner,method='parabolic'):
+#     """ Assume x is already centered """
+#     sigmapfac = 1-center_reduction/100
+# #     xmid = max(x)/2
+#     fsig = x**2*(1-sigmapfac)+sigmapfac
+#     return fsig*sigmaIcorner
 
 def getDofTpow(T,AssignQuantity):
     """ Returns D in micrometers^2/microsecond """
@@ -648,7 +673,7 @@ def get_cr_of_TP(L,Temperature,Pressure,AssignQuantity):
     cr_of_TP = L/L_cr_of_TP
     return cr_of_TP
 
-def get_system_parameters(inputfile,AssignQuantity):
+def get_system_parameters(inputfile,AssignQuantity,method='parabolic'):
     print('\nUsing parameter file '+inputfile+' ...')
     GI=f90nml.read(inputfile)['GI'] # Read the main parameter namelist
     
@@ -712,7 +737,10 @@ def get_system_parameters(inputfile,AssignQuantity):
     x_QLC = np.linspace(-L,L,nx_crystal)
     deltax = x_QLC[1]-x_QLC[0]
     print('Spacing of points on the ice surface =', deltax)
-    sigmaI_QLC = sigmaI_corner*(c_r*(x_QLC/L)**2+1-c_r)
+    # sigmaI_QLC = getsigmaI(x_QLC,x_QLC[0],c_r,sigmaI_corner,method=method)
+    sigmaI_QLC = getsigmaI(x_QLC,c_r,sigmaI_corner,method=method)
+    print('from get_system_parameters, sigmaI_QLC[0] =',sigmaI_QLC[0])
+    # sigmaI_QLC = sigmaI_corner*(c_r*(x_QLC/L)**2+1-c_r)
     sigmaI_QLC.ito('dimensionless')
     sigma0.ito('dimensionless')
     Doverdeltax2 = D/deltax**2
