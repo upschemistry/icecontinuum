@@ -16,6 +16,7 @@ fontsize = 15
 titlefontsize = 8
 color = 'k'
 markersize = 10
+global t_eq_array
 
 #@njit
 # def getsigmaI_old(x,xmax,center_reduction,sigmaIcorner,method='parabolic'):
@@ -87,10 +88,133 @@ def getNQLL(Ntot,Nstar,Nbar):
 def getDeltaNQLL(Ntot,Nstar,Nbar,NQLL):
     return NQLL - (Nbar - Nstar*np.sin(2*np.pi*Ntot))
 
+# def f1d_solve_ivp(t, y, scalar_params, sigmaI, j2_list):
+#     Nbar, Nstar, sigma0, nu_kin_mlyperus, DoverdeltaX2, tau_eq = scalar_params
+#     l = int(len(y)/2)
+#     NQLL0 = y[:l]
+#     Ntot0 = y[l:]
+    
+#     # Ntot deposition
+#     m = (NQLL0 - (Nbar - Nstar))/(2*Nstar)
+#     sigma_m = (sigmaI - m * sigma0)
+#     dNtot_dt = nu_kin_mlyperus * sigma_m
 
+#     # Ntot diffusion in x-space (replaced by the FT code below this)
+#     dy = np.empty(np.shape(NQLL0))
+#     for i in range(1,len(NQLL0)-1):
+#         dy[i] = DoverdeltaX2*(NQLL0[i-1]-2*NQLL0[i]+NQLL0[i+1])
+#     # dy[0]  = DoverdeltaX2*(NQLL0[-1] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
+#     # dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[0])
+#     # dy[0]  = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
+#     # dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[1])
+#     dy[0]  = DoverdeltaX2*(-NQLL0[0]  +NQLL0[1]) # Reflection
+#     dy[-1] = DoverdeltaX2*(-NQLL0[-1] +NQLL0[-2])
+   
+#     # Diffusion term based on FT
+#     # Dcoefficient1 = 4*DoverdeltaX2/l**2*np.pi**2; #print('Dcoefficient1', Dcoefficient1)
+#     # bj_list = rfft(NQLL0)
+#     # cj_list = bj_list*j2_list
+#     # dy = -Dcoefficient1  * irfft(cj_list)
 
-def f1d_solve_ivp(t, y, scalar_params, sigmaI, j2_list):
-    Nbar, Nstar, sigma0, nu_kin_mlyperus, DoverdeltaX2, tau_eq = scalar_params
+#     # Combined
+#     # print('from f1d_solve_ivp: shapes are ', np.shape(dNtot_dt), np.shape(dy))
+#     dNtot_dt += dy
+
+#     # NQLL    
+#     dNQLL_dt = dNtot_dt - getDeltaNQLL(Ntot0,Nstar,Nbar,NQLL0)/tau_eq
+    
+#     # Package for output
+#     return np.concatenate((dNQLL_dt, dNtot_dt))
+
+# def run_f1d(\
+#            NQLL_init_1D,Ntot_init_1D,times,\
+#            Nbar, Nstar, sigma0, nu_kin_mlyperus, Doverdeltax2, tau_eq, sigmaI,\
+#            AssignQuantity,\
+#            verbose=0, odemethod='RK45', symmetrizing=True):
+
+#     """ Solves the QLC-2 problem. Branched from the code in diffusionstuff11.py, it has units """
+
+#     # Prep for the integration
+#     nt = len(times)
+#     nx = len(NQLL_init_1D)
+#     ylast = np.array([NQLL_init_1D,Ntot_init_1D])
+#     ylast = np.reshape(ylast,2*nx)
+#     ykeep_1D = [ylast]
+#     lastprogress = 0
+#     sigmaI_mag = sigmaI.to('dimensionless').magnitude
+#     sigma0_mag = sigma0.to('dimensionless').magnitude
+#     print(sigmaI[0],sigmaI_mag[0],sigma0_mag)
+#     t1 = time()
+#     bj_list = rfft(NQLL_init_1D)
+#     j_list = np.array([j for j in range(len(bj_list))])
+#     j2_list = np.array(j_list)**2
+
+#     # Bundle parameters for ODE solver
+#     scalar_params = np.array(\
+#             [Nbar, Nstar, sigma0_mag, nu_kin_mlyperus.magnitude, Doverdeltax2.magnitude, tau_eq.magnitude])
+
+#     # Loop over times
+#     for i in range(0,nt-1):
+                
+#         # Specify the time interval of this step
+#         tinterval = [times[i].magnitude,times[i+1].magnitude]
+        
+#         if verbose > 0:
+#             print(tinterval)
+#             print(ylast)
+#             print(scalar_params)
+#             print(sigmaI_mag)
+#             print(odemethod)
+        
+#         # Integrate up to next time step
+#         sol = solve_ivp(\
+#             f1d_solve_ivp, tinterval, ylast, args=(scalar_params, sigmaI_mag, j2_list), \
+#             rtol=1e-12, method=odemethod) 
+#         ylast = sol.y[:,-1]
+        
+#         # Symmetrizing if called for
+#         if symmetrizing == True:
+#             ylast = np.array(ylast, dtype=np.complex128)
+#             ylast_reshaped = np.reshape(ylast,(2,nx))
+#             NQLL_last = ylast_reshaped[0,:]
+#             Ntot_last = ylast_reshaped[1,:]
+#             nx_mid = int(nx/2)
+#             for j in range(0,nx_mid):
+#                 jp = nx -j -1
+#                 Ntot_last[j] = Ntot_last[jp]
+#                 NQLL_last[j] = NQLL_last[jp]
+#             ylast = np.array([NQLL_last,Ntot_last])
+#             ylast = np.reshape(ylast,2*nx)
+#             ylast = np.real(ylast)
+
+#         # Stuff into keeper arrays
+#         ykeep_1D.append(ylast)
+        
+#         # Progress reporting
+#         progress = int(i/nt*100)
+#         if np.mod(progress,10) == 0:
+#             if progress > lastprogress:
+#                 t2 = time()
+#                 elapsed = (t2 - t1)/60
+#                 print(progress,'%'+' elapsed time is %.3f minutes' %elapsed)
+#                 lastprogress = progress
+
+                
+#     print('100% done')
+#     print('status = ', sol.status)
+#     print('message = ', sol.message)
+#     print(dir(sol))
+    
+#     ykeep_1D = np.array(ykeep_1D, np.float64)
+#     ykeep_1Darr = np.array(ykeep_1D, np.float64)
+#     ykeep_1Darr_reshaped = np.reshape(ykeep_1Darr,(nt,2,nx))
+#     Ntotkeep_1D = ykeep_1Darr_reshaped[:,1,:]
+#     NQLLkeep_1D = ykeep_1Darr_reshaped[:,0,:]
+    
+#     return Ntotkeep_1D, NQLLkeep_1D
+
+def f1d_solve_ivp(t, y, scalar_params, sigmaI, t_eq):
+    Nbar, Nstar, sigma0, nu_kin_mlyperus, DoverdeltaX2 = scalar_params
     l = int(len(y)/2)
     NQLL0 = y[:l]
     Ntot0 = y[l:]
@@ -106,9 +230,11 @@ def f1d_solve_ivp(t, y, scalar_params, sigmaI, j2_list):
         dy[i] = DoverdeltaX2*(NQLL0[i-1]-2*NQLL0[i]+NQLL0[i+1])
     # dy[0]  = DoverdeltaX2*(NQLL0[-1] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
     # dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[0])
-    dy[0]  = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[0] +NQLL0[1]) # Periodic BC
-    dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[1])
-   
+    # dy[0]  = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[0] +NQLL0[1]) # Periodic BC assuming left and right are duplicate pts
+    # dy[-1] = DoverdeltaX2*(NQLL0[-2] -2*NQLL0[-1]+NQLL0[1])
+    dy[0]  = DoverdeltaX2*(-NQLL0[0]  +NQLL0[1]) # Reflection
+    dy[-1] = DoverdeltaX2*(-NQLL0[-1] +NQLL0[-2])
+    
     # Diffusion term based on FT
     # Dcoefficient1 = 4*DoverdeltaX2/l**2*np.pi**2; #print('Dcoefficient1', Dcoefficient1)
     # bj_list = rfft(NQLL0)
@@ -119,17 +245,19 @@ def f1d_solve_ivp(t, y, scalar_params, sigmaI, j2_list):
     # print('from f1d_solve_ivp: shapes are ', np.shape(dNtot_dt), np.shape(dy))
     dNtot_dt += dy
 
-    # NQLL    
-    dNQLL_dt = dNtot_dt - getDeltaNQLL(Ntot0,Nstar,Nbar,NQLL0)/tau_eq
+    # NQLL
+
+    dNQLL_dt = dNtot_dt - getDeltaNQLL(Ntot0,Nstar,Nbar,NQLL0)/t_eq
+    # dNQLL_dt = dNtot_dt - QLC.getDeltaNQLL(Ntot0,Nstar,Nbar,NQLL0)/tau_eq #!!!
     
     # Package for output
     return np.concatenate((dNQLL_dt, dNtot_dt))
 
 def run_f1d(\
            NQLL_init_1D,Ntot_init_1D,times,\
-           Nbar, Nstar, sigma0, nu_kin_mlyperus, Doverdeltax2, tau_eq, sigmaI,\
+           Nbar, Nstar, sigma0, nu_kin_mlyperus, Doverdeltax2, t_eq, sigmaI,\
            AssignQuantity,\
-           verbose=0, odemethod='RK45'):
+           verbose=0, odemethod='RK45', symmetrizing=True):
 
     """ Solves the QLC-2 problem. Branched from the code in diffusionstuff11.py, it has units """
 
@@ -143,6 +271,8 @@ def run_f1d(\
     sigmaI_mag = sigmaI.to('dimensionless').magnitude
     sigma0_mag = sigma0.to('dimensionless').magnitude
     print(sigmaI[0],sigmaI_mag[0],sigma0_mag)
+    print('Units of time ...', t_eq.units, times.units)
+    t_eq_mag = t_eq.to(times.units).magnitude
     t1 = time()
     bj_list = rfft(NQLL_init_1D)
     j_list = np.array([j for j in range(len(bj_list))])
@@ -150,7 +280,7 @@ def run_f1d(\
 
     # Bundle parameters for ODE solver
     scalar_params = np.array(\
-            [Nbar, Nstar, sigma0_mag, nu_kin_mlyperus.magnitude, Doverdeltax2.magnitude, tau_eq.magnitude])
+            [Nbar, Nstar, sigma0_mag, nu_kin_mlyperus.magnitude, Doverdeltax2.magnitude])
 
     # Loop over times
     for i in range(0,nt-1):
@@ -167,23 +297,24 @@ def run_f1d(\
         
         # Integrate up to next time step
         sol = solve_ivp(\
-            f1d_solve_ivp, tinterval, ylast, args=(scalar_params, sigmaI_mag, j2_list), \
-            rtol=1e-12, method=odemethod) 
+            f1d_solve_ivp, tinterval, ylast, args=(scalar_params, sigmaI_mag, t_eq_mag), \
+            rtol=1e-12, method=odemethod) #!!!
         ylast = sol.y[:,-1]
         
-        # Symmetrizing
-        ylast = np.array(ylast, dtype=np.complex128)
-        ylast_reshaped = np.reshape(ylast,(2,nx))
-        NQLL_last = ylast_reshaped[0,:]
-        Ntot_last = ylast_reshaped[1,:]
-        nx_mid = int(nx/2)
-        for j in range(0,nx_mid):
-            jp = nx -j -1
-            Ntot_last[j] = Ntot_last[jp]
-            NQLL_last[j] = NQLL_last[jp]
-        ylast = np.array([NQLL_last,Ntot_last])
-        ylast = np.reshape(ylast,2*nx)
-        ylast = np.real(ylast)
+        # Symmetrizing if called for
+        if symmetrizing == True:
+            ylast = np.array(ylast, dtype=np.complex128)
+            ylast_reshaped = np.reshape(ylast,(2,nx))
+            NQLL_last = ylast_reshaped[0,:]
+            Ntot_last = ylast_reshaped[1,:]
+            nx_mid = int(nx/2)
+            for j in range(0,nx_mid):
+                jp = nx -j -1
+                Ntot_last[j] = Ntot_last[jp]
+                NQLL_last[j] = NQLL_last[jp]
+            ylast = np.array([NQLL_last,Ntot_last])
+            ylast = np.reshape(ylast,2*nx)
+            ylast = np.real(ylast)
 
         # Stuff into keeper arrays
         ykeep_1D.append(ylast)
@@ -779,6 +910,51 @@ def get_runtime_parameters(inputfile, nx_crystal, Nstar, Nbar, AssignQuantity):
 
     # Get out
     return odemethod, tkeep_1Darr, Ntot_init_1D, NQLL_init_1D
+
+
+def get_t_eq_array(inputfile, x_QLC, t_eq, AssignQuantity):
+    ###
+    # t_eq_strategy = "linear"
+    # t_eq_strategy = "gaussian2"
+    # t_eq_strategy = "gaussian4"
+    # t_eq_strategy = "two-peak"
+    # t_eq_strategy = "linear"
+    ###
+
+    print('\nUsing parameter file '+inputfile+' ...')
+    tau = f90nml.read(inputfile)['tau'] # Read the namelist
+    
+    # What's the strategy of an x-dependent t_eq
+    t_eq_strategy = tau['t_eq_strategy']
+    t_eq_reduction = AssignQuantity(tau['t_eq_reduction'],tau['t_eq_reduction_units'])
+    t_eq_reduction.ito('dimensionless')
+    L = x_QLC[-1]
+    nx_crystal = np.size(x_QLC)
+    ixmid = int(nx_crystal/2)
+ 
+    match t_eq_strategy:
+        case "gaussian2":
+            width = AssignQuantity(tau['width'],tau['width_units'])
+            exponential_argument = -(x_QLC/width)**2
+            intermediate = np.exp(exponential_argument)
+            
+        case "gaussian4":
+            width = AssignQuantity(tau['width'],tau['width_units'])
+            exponential_argument = -(x_QLC/width)**4
+            intermediate = np.exp(exponential_argument)
+            
+        case "two-peak":
+            width = AssignQuantity(tau['width'],tau['width_units'])
+            displacement = AssignQuantity(30,'micrometer')
+            exponential_argument1 = -((x_QLC-displacement)/width)**2
+            exponential_argument2 = -((x_QLC+displacement)/width)**2
+            intermediate = (np.exp(exponential_argument1) + np.exp(exponential_argument2))
+
+        case "linear":
+            intermediate = -((x_QLC-x_QLC[ixmid])/L)
+
+    t_eq_array = t_eq * (1 -intermediate*t_eq_reduction)
+    return t_eq_array
 
 
 # def generate_reference_solution(inputfile = "GI parameters.nml", runtime = 50, num_steps = 50, verbose = False):
