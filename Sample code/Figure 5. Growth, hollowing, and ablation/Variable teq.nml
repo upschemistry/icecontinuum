@@ -1,7 +1,7 @@
 &GI
    sigma0 = 20
    sigma0_units = 'percent'
-   sigmaI_corner = 22
+   sigmaI_corner = 20.5
    sigmaI_corner_units = 'percent'
    c_r = 0.1
    c_r_units = 'percent'
@@ -23,7 +23,7 @@
 / 
 
 &RT
-   runtime = 300
+   runtime = 200
    runtime_units = 'ms'
    ntimes = 50
    odemethod = 'RK45' 
@@ -32,7 +32,7 @@
 
 &tau
    t_eq_strategy = 'gaussian2'
-   t_eq_reduction = 10
+   t_eq_reduction = 30
    t_eq_reduction_units = '%'
    width = 40
    width_units = 'micrometer'

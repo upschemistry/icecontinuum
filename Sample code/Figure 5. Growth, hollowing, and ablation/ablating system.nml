@@ -1,0 +1,63 @@
+&GI
+   sigma0 = 20
+   sigma0_units = 'percent'
+   sigmaI_corner = -.25
+   sigmaI_corner_units = 'percent'
+   c_r = 4
+   c_r_units = 'percent'
+   nu_kin = 0.264
+   nu_kin_units = '1/microsecond'
+   t_eq = 1.5
+   t_eq_units = 'microsecond'
+   nx_crystal = 301 
+   Nbar = 1
+   Nstar = .1
+   h_layer = 0.37
+   h_layer_units = 'nanometer'
+   D = 0.001
+   D_units = 'micrometer^2/microsecond'
+   L = 50
+   L_units = 'micrometer'   
+   d2Ntot_dx2_threshold = 10000
+   d2Ntot_dx2_threshold_units = '1/micrometer^2'
+/ 
+
+&RT
+   runtime = 200
+   runtime_units = 'ms'
+   ntimes = 50
+   odemethod = 'RK45' 
+   verbose = 0
+/
+
+&tau
+   t_eq_strategy = 'gaussian2'
+   t_eq_reduction = 10
+   t_eq_reduction_units = '%'
+   width = 40
+   width_units = 'micrometer'
+/
+
+&tau_x
+   t_eq_strategy = 'linear'
+   t_eq_reduction = 4
+   t_eq_reduction_units = '%'
+/
+
+&tau_x
+   t_eq_strategy = 'two-peak'
+   t_eq_reduction = 15
+   t_eq_reduction_units = '%'
+   width = 40
+   width_units = 'micrometer'
+   displacement = 30
+   displacement_units = 'micrometer'
+/
+
+&tau_x
+   t_eq_strategy = 'gaussian4'
+   t_eq_reduction = 10
+   t_eq_reduction_units = '%'
+   width = 40
+   width_units = 'micrometer'
+/

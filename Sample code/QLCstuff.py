@@ -912,7 +912,7 @@ def get_runtime_parameters(inputfile, nx_crystal, Nstar, Nbar, AssignQuantity):
     return odemethod, tkeep_1Darr, Ntot_init_1D, NQLL_init_1D
 
 
-def get_t_eq_array(inputfile, x_QLC, t_eq, AssignQuantity):
+def get_t_eq_array(inputfile, x_QLC, t_eq, AssignQuantity, shift_corner = False):
     ###
     # t_eq_strategy = "linear"
     # t_eq_strategy = "gaussian2"
@@ -954,6 +954,11 @@ def get_t_eq_array(inputfile, x_QLC, t_eq, AssignQuantity):
             intermediate = -((x_QLC-x_QLC[ixmid])/L)
 
     t_eq_array = t_eq * (1 -intermediate*t_eq_reduction)
+
+    if shift_corner:
+        delta_t_eq = t_eq - t_eq_array[0]
+        t_eq_array += delta_t_eq
+
     return t_eq_array
 
 
