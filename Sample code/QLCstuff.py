@@ -961,6 +961,72 @@ def get_t_eq_array(inputfile, x_QLC, t_eq, AssignQuantity, shift_corner = False)
 
     return t_eq_array
 
+def plot_composite_figure(fig,axs,row,x_QLC,tkeep_1Darr,sigmaI_QLC,sigma0,t_eq,Nsteps,Ntot,Nice,xlabelflag=False):
+    print('from plot_composite_figure in QLCstuff.py ... ')
+    print('... last value of tkeep = ', tkeep_1Darr[-1].to('ms'))
+    print('... sigma0 = ', sigma0)
+    # print('... shape of x_QLC =', np.shape(x_QLC))
+    # print('... np.ones(np.shape(x_QLC))', np.ones(np.shape(x_QLC)))
+    # print('... sigma0*np.ones(np.shape(x_QLC))', sigma0*np.ones(np.shape(x_QLC)))
+    print('... t_eq = ', t_eq)
+    print('... t_eq units = ', t_eq.units)
+    
+    sigma0_array = sigma0*np.ones(np.shape(x_QLC))
+    sigmaI_QLC.ito('%'); #print(sigmaI_QLC[0])
+    sigma0 = sigma0.ito('%')
+
+    if sigmaI_QLC[0].magnitude > 0:
+        label = '$\sigma_I$ (%)'
+        axs[row, 0].plot(x_QLC.magnitude,sigmaI_QLC.magnitude,linestyle='-',color='blue',label=label)
+        label = '$\sigma_0$ (%)'
+        axs[row,0].plot(x_QLC.magnitude,sigma0_array.magnitude,linestyle='--',color='k',label=label)
+    else:
+        sigma0_array*=0
+        label = '$0$ (%)'
+        axs[row,0].plot(x_QLC.magnitude,sigma0_array.magnitude,linestyle='--',color='k',label=label)
+        label = '$\sigma_I$ (%)'
+        axs[row, 0].plot(x_QLC.magnitude,sigmaI_QLC.magnitude,linestyle='-',color='blue',label=label)
+    axs[row,0].grid(True)
+    axs[row,0].legend()
+    if xlabelflag:
+        axs[row,0].set_xlabel('$x \ (\mu m)$')
+
+    if not (isinstance(t_eq.magnitude, np.ndarray)):
+        print('... converting scalar t_eq into an array')
+        t_eq_array = t_eq*np.ones(np.shape(x_QLC))
+    else:
+        print('... using the t_eq array passed in')
+        t_eq_array = t_eq.to('us')
+    label = '$t_{eq} \ (\mu s)$'
+    axs[row,1].plot(x_QLC.magnitude,t_eq_array.magnitude,linestyle='-',color='k',label=label)
+    axs[row,1].grid(True)
+    axs[row,1].legend()
+    axs[row,1].set_ylim([1.0,1.8])
+    if xlabelflag:
+        axs[row,1].set_xlabel('$x \ (\mu m)$')
+
+    label = '$N_{tot}$'
+    axs[row,2].plot(x_QLC.magnitude,Ntot[-1,:],linestyle='--',color='blue',label=label)
+    label = '$N_{ice}$'
+    axs[row,2].plot(x_QLC.magnitude,Nice[-1,:],linestyle='-',color='k',label=label)
+    axs[row,2].grid(True)
+    axs[row,2].legend()
+    if xlabelflag:
+        axs[row,2].set_xlabel('$x \ (\mu m)$')
+
+    
+    label = '$\Delta N_{tot}$'
+    axs[row,3].plot(tkeep_1Darr.to('ms').magnitude,Nsteps,linestyle='-',color='k',label=label)
+    axs[row,3].grid(True)
+    axs[row,3].legend()
+    if xlabelflag:
+        axs[row,3].set_xlabel('$t \ (ms)$')
+
+    return axs
+
+    # fig.tight_layout()
+    # display(fig)
+
 
 # def generate_reference_solution(inputfile = "GI parameters.nml", runtime = 50, num_steps = 50, verbose = False):
 #     """ 

@@ -1,0 +1,7 @@
+&RT
+   runtime = 20
+   runtime_units = 'ms'
+   ntimes = 50
+   odemethod = 'RK45' 
+   verbose = 0
+/
